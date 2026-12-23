@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>For You ❤️</title>
+<meta name="claude:search" content="An interactive love letter. Drag a match to light a candle in a dark room, and a letter types itself out while the candle melts.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{height:100vh;height:100dvh;overflow:hidden;background:#050102;font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#room{position:absolute;inset:0;opacity:0;transition:opacity 2s;background:radial-gradient(circle at 50% 65%,#6b2410,#2a0710 45%,#0c0204 80%)}
+.lit #room{opacity:1}
+#letter{position:absolute;top:5%;left:50%;transform:translateX(-50%);width:90%;max-width:430px;min-height:240px;padding:20px;text-align:center;color:#3d1f10;font-size:1.15rem;line-height:1.9;background:radial-gradient(#f3ddb4,#c89c6a);border-radius:6px;box-shadow:0 10px 40px #000a;white-space:pre-line}
+#table{position:absolute;bottom:0;width:100%;height:12%;background:linear-gradient(#4a1a12,#160505)}
+#candle{position:absolute;bottom:11%;left:50%;width:78px;height:190px;margin-left:-39px;border-radius:10px;background:linear-gradient(90deg,#7a3d08,#f0a93a 45%,#8a480c);filter:brightness(.15);transition:filter 1.5s}
+.lit #candle{filter:none}
+#candle::before{content:"";position:absolute;top:-6px;width:100%;height:14px;border-radius:50%;background:#ffc45e}
+#wick{position:absolute;top:-18px;left:37px;width:4px;height:18px;background:#2b140a}
+.flame{position:absolute;width:22px;height:52px;border-radius:50% 50% 45% 45%/70% 70% 30% 30%;background:radial-gradient(at 50% 75%,#fff 15%,#ffd25a 40%,#ff7a18 70%,#3b5bff);box-shadow:0 0 30px 12px #ff8a2066;animation:f .18s infinite alternate;transform-origin:bottom}
+#big{left:-9px;bottom:14px;display:none}
+.lit #big{display:block}
+@keyframes f{to{transform:scale(.93,1.07) rotate(2deg)}}
+#match{position:absolute;left:78%;top:72%;width:60px;height:90px;cursor:grab;z-index:3}
+#match i{position:absolute;left:28px;top:40px;width:4px;height:50px;background:#c99a62}
+#match .flame{left:19px;top:4px}
+.lit #match{display:none}
+#hint{position:absolute;top:8%;width:100%;padding:0 24px;text-align:center;color:#b98a70;font-size:1.1rem}
+.lit #hint,#letter:empty{display:none}
+.smoke,.heart{position:absolute;pointer-events:none}
+.smoke{left:50%;width:30px;height:30px;border-radius:50%;background:#bbb;filter:blur(12px);animation:s 3s forwards}
+@keyframes s{to{transform:translate(20px,-180px) scale(3);opacity:0}}
+.heart{bottom:12%;color:#ff5c7a;animation:h 5s linear forwards}
+@keyframes h{to{transform:translateY(-70vh);opacity:0}}
+</style>
+</head>
+<body>
+<div id="room"><div id="table"></div></div>
+<div id="hint">Bring the flame to the candle wick</div>
+<div id="letter"></div>
+<div id="candle"><div id="wick"><div class="flame" id="big"></div></div></div>
+<div id="match" aria-label="Match"><div class="flame"></div><i></i></div>
+
+<script>
+// Change the message here
+const message = `To Malokty,
+
+In the middle of the darkness, one spark from you
+lit up my whole world and colored my days.
+The candle may melt away,
+but my love for you will never fade.
+
+Always yours ❤️`;
+
+const $ = id => document.getElementById(id);
+const body = document.body, match = $('match'), candle = $('candle');
+let drag = false;
+
+match.onpointerdown = e => { drag = true; match.setPointerCapture(e.pointerId); };
+match.onpointerup = match.onpointercancel = () => drag = false;
+match.onpointermove = e => {
+  if (!drag) return;
+  match.style.left = e.clientX - 30 + 'px';
+  match.style.top = e.clientY - 30 + 'px';
+  const w = $('wick').getBoundingClientRect();
+  if (Math.hypot(e.clientX - w.x, e.clientY - w.y) < 45) light();
+};
+
+function light() {
+  drag = false;
+  body.classList.add('lit');
+  const chars = Array.from(message.split(/(\s+)/));   // word by word
+  let i = 0, start = null, hearts = 0;
+  const frame = t => {                                // runs once per screen refresh (120fps on 120Hz)
+    start ??= t;
+    const ms = t - start, h = 190 - ms * 0.006;
+    while (i < chars.length && i * 180 < ms) $('letter').textContent += chars[i++];
+    if (ms > hearts * 500) { hearts++; add('heart', '♥', Math.random() * 100); }
+    candle.style.height = h + 'px';
+    if (h <= 40) out(); else requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+function add(cls, text, x) {
+  const el = document.createElement('div');
+  el.className = cls; el.textContent = text;
+  if (x !== undefined) el.style.left = x + '%';
+  else el.style.bottom = '20%';
+  body.append(el);
+  setTimeout(() => el.remove(), 5000);
+}
+
+function out() {
+  body.classList.remove('lit');
+  $('letter').textContent = '';
+  add('smoke', '');
+  candle.style.height = '190px';
+  match.style.left = '78%'; match.style.top = '72%';
+  $('hint').textContent = 'Darkness is back… light the candle again';
+}
+</script>
+</body>
+</html>
